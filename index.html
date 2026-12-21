@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Operation Blackout</title>
 <style>
-*{box-sizing:border-box;touch-action:none;user-select:none}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
 body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial}
 canvas{display:block}
 #menu{position:fixed;inset:0;z-index:20;background:linear-gradient(120deg,#101713,#34382c);display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -14,7 +14,7 @@ h1{text-align:center;letter-spacing:5px;font-size:clamp(30px,6vw,65px)}
 button{color:white;background:#202620bb;border:1px solid #aaa;border-radius:50%;font-weight:bold;touch-action:none}
 #deploy{border-radius:4px;padding:15px 60px;background:#93845b;font-size:20px}
 #hud{position:fixed;top:15px;left:15px;z-index:5;font:bold 14px monospace;text-shadow:1px 2px 3px black;pointer-events:none}
-#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px;pointer-events:none}
+#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:24px;pointer-events:none;z-index:5}
 #joystick{position:fixed;bottom:25px;left:25px;width:110px;height:110px;border:2px solid #ffffff70;background:#1115;border-radius:50%;z-index:5}
 #stick{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#ffffff70;pointer-events:none}
 .control{position:fixed;width:58px;height:58px;z-index:5;font-size:11px}
@@ -23,16 +23,18 @@ button{color:white;background:#202620bb;border:1px solid #aaa;border-radius:50%;
 #reload{right:105px;bottom:25px}
 #jump{right:25px;bottom:15px}
 #sprint{left:150px;bottom:35px}
-#status{position:fixed;top:15px;right:15px;font-size:12px;pointer-events:none}
+#status{position:fixed;top:15px;right:15px;font-size:12px;pointer-events:none;z-index:5}
 </style>
 </head>
 <body>
+
 <div id="menu">
 <h1>OPERATION<br>BLACKOUT</h1>
 <p>DESERT SIEGE</p>
 <button id="deploy" disabled>LOADING</button>
-<p>ALPHA 0.3</p>
+<p>ALPHA 0.3.1</p>
 </div>
+
 <div id="hud"></div>
 <div id="status">TRAINING GROUNDS</div>
 <div id="cross">+</div>
@@ -64,6 +66,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xdceaff,0x8d7754,1.7));
+
 const sun=new THREE.DirectionalLight(0xffe1b1,3);
 sun.position.set(25,40,15);
 sun.castShadow=true;
@@ -81,8 +84,10 @@ function texture(base,amount){
  ctx.fillStyle=base;
  ctx.fillRect(0,0,256,256);
  for(let i=0;i<22000;i++){
-  ctx.fillStyle=Math.random()>.5?'rgba(255,255,255,'+amount+')':'rgba(0,0,0,'+amount+')';
-  ctx.fillRect(Math.random()*256,Math.random()*256,Math.random()*4+1,Math.random()*3+1);
+ ctx.fillStyle=Math.random()>.5?
+ 'rgba(255,255,255,'+amount+')':
+ 'rgba(0,0,0,'+amount+')';
+ ctx.fillRect(Math.random()*256,Math.random()*256,Math.random()*4+1,Math.random()*3+1);
  }
  const t=new THREE.CanvasTexture(c);
  t.colorSpace=THREE.SRGBColorSpace;
@@ -92,18 +97,36 @@ function texture(base,amount){
 
 const sand=texture('#ad9672',.15);
 sand.repeat.set(70,70);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({map:sand,roughness:1}));
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(180,180),
+ new THREE.MeshStandardMaterial({map:sand,roughness:1})
+);
 ground.rotation.x=-Math.PI/2;
 ground.receiveShadow=true;
 scene.add(ground);
 
-const concrete=new THREE.MeshStandardMaterial({map:texture('#9b9381',.22),roughness:1});
-const dark=new THREE.MeshStandardMaterial({color:0x343731});
-const steel=new THREE.MeshStandardMaterial({color:0x52594d,metalness:.45,roughness:.65});
+const concrete=new THREE.MeshStandardMaterial({
+ map:texture('#9b9381',.22),
+ roughness:1
+});
+
+const dark=new THREE.MeshStandardMaterial({
+ color:0x343731
+});
+
+const steel=new THREE.MeshStandardMaterial({
+ color:0x52594d,
+ metalness:.45,
+ roughness:.65
+});
+
 const colliders=[];
 
 function box(w,h,d,x,y,z,mat,parent=scene){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ const m=new THREE.Mesh(
+ new THREE.BoxGeometry(w,h,d),mat
+ );
  m.position.set(x,y,z);
  m.castShadow=true;
  m.receiveShadow=true;
@@ -122,7 +145,7 @@ function building(x,z,w,d){
  box(w+.3,.25,d+.3,x,4.1,z,concrete);
  box(1.4,2.4,.05,x,1.2,z+d/2+.03,dark);
  for(let i=-1;i<=1;i++){
-  box(.9,.8,.06,x+i*w/3,2.9,z+d/2+.04,dark);
+ box(.9,.8,.06,x+i*w/3,2.9,z+d/2+.04,dark);
  }
 }
 
@@ -135,12 +158,16 @@ building(0,-27,12,7);
 for(let i=0;i<7;i++){
  obstacle(2.5,1.2,.6,-18+i*6,-19,concrete);
 }
+
 obstacle(3,2.5,7,-7,2,steel);
 obstacle(3,2.5,7,8,-3,steel);
 
 for(let i=0;i<35;i++){
  const a=i/35*Math.PI*2;
- const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(8+Math.random()*8,1),concrete);
+ const rock=new THREE.Mesh(
+ new THREE.IcosahedronGeometry(8+Math.random()*8,1),
+ concrete
+ );
  rock.position.set(Math.cos(a)*75,0,Math.sin(a)*75);
  rock.scale.y=.5+Math.random()*.6;
  scene.add(rock);
@@ -149,12 +176,22 @@ for(let i=0;i<35;i++){
 const gun=new THREE.Group();
 camera.add(gun);
 gun.position.set(.28,-.27,-.65);
-const gunMat=new THREE.MeshStandardMaterial({color:0x24282a,metalness:.65,roughness:.4});
+
+const gunMat=new THREE.MeshStandardMaterial({
+ color:0x24282a,
+ metalness:.65,
+ roughness:.4
+});
+
 box(.13,.14,.45,0,0,0,gunMat,gun);
 box(.09,.09,.35,0,.015,-.35,gunMat,gun);
 box(.09,.22,.12,0,-.14,.03,gunMat,gun);
 box(.05,.07,.06,0,.1,-.15,gunMat,gun);
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.023,.023,.25,12),gunMat);
+
+const barrel=new THREE.Mesh(
+ new THREE.CylinderGeometry(.023,.023,.25,12),
+ gunMat
+);
 barrel.rotation.x=Math.PI/2;
 barrel.position.z=-.62;
 gun.add(barrel);
@@ -164,10 +201,16 @@ flash.position.set(0,0,-.8);
 gun.add(flash);
 
 let targets=[];
+
 function target(x,z){
  const group=new THREE.Group();
- const mat=new THREE.MeshStandardMaterial({color:0x6b3b2b});
- const plate=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.09,32),mat);
+ const mat=new THREE.MeshStandardMaterial({
+ color:0x6b3b2b
+ });
+ const plate=new THREE.Mesh(
+ new THREE.CylinderGeometry(.45,.45,.09,32),
+ mat
+ );
  plate.rotation.x=Math.PI/2;
  plate.position.y=1.5;
  group.add(plate);
@@ -176,20 +219,24 @@ function target(x,z){
  scene.add(group);
  targets.push({group,plate});
 }
+
 target(0,-8);
 target(-5,-12);
 target(5,-15);
 target(0,-21);
 target(10,5);
 
-let playing=false,yaw=0,pitch=0;
-let mx=0,my=0,ammo=30,reserve=120,score=0;
+let playing=false;
+let yaw=0,pitch=0;
+let mx=0,my=0;
+let ammo=30,reserve=120,score=0;
 let sprint=false,aim=false,fireHeld=false;
 let vy=0,air=false,cooldown=0,reloading=0;
 
 const deploy=document.getElementById('deploy');
 deploy.disabled=false;
 deploy.textContent='DEPLOY';
+
 deploy.onclick=()=>{
  playing=true;
  document.getElementById('menu').style.display='none';
@@ -204,127 +251,280 @@ function moveStick(e){
  let dx=e.clientX-r.left-r.width/2;
  let dy=e.clientY-r.top-r.height/2;
  const len=Math.hypot(dx,dy);
- if(len>38){dx*=38/len;dy*=38/len}
+
+ if(len>38){
+ dx*=38/len;
+ dy*=38/len;
+ }
+
  mx=dx/38;
  my=-dy/38;
- stick.style.transform='translate('+dx+'px,'+dy+'px)';
+
+ stick.style.transform=
+ 'translate('+dx+'px,'+dy+'px)';
 }
+
 joy.onpointerdown=e=>{
+ if(joyID!==null)return;
+ e.preventDefault();
  joyID=e.pointerId;
  joy.setPointerCapture(e.pointerId);
  moveStick(e);
 };
+
 joy.onpointermove=e=>{
  if(e.pointerId===joyID)moveStick(e);
 };
-joy.onpointerup=joy.onpointercancel=()=>{
- joyID=null;mx=my=0;
+
+function stopStick(e){
+ if(e.pointerId!==joyID)return;
+ joyID=null;
+ mx=0;
+ my=0;
  stick.style.transform='none';
-};
+}
+
+joy.onpointerup=stopStick;
+joy.onpointercancel=stopStick;
+joy.onlostpointercapture=stopStick;
 
 let lookID=null,lx=0,ly=0;
+
 renderer.domElement.onpointerdown=e=>{
  if(!playing||lookID!==null)return;
+ e.preventDefault();
  lookID=e.pointerId;
- lx=e.clientX;ly=e.clientY;
+ lx=e.clientX;
+ ly=e.clientY;
  renderer.domElement.setPointerCapture(e.pointerId);
 };
+
 renderer.domElement.onpointermove=e=>{
  if(e.pointerId!==lookID)return;
  yaw-=(e.clientX-lx)*.004;
  pitch-=(e.clientY-ly)*.004;
  pitch=Math.max(-1.4,Math.min(1.4,pitch));
- lx=e.clientX;ly=e.clientY;
+ lx=e.clientX;
+ ly=e.clientY;
 };
-renderer.domElement.onpointerup=renderer.domElement.onpointercancel=e=>{
+
+function stopLook(e){
  if(e.pointerId===lookID)lookID=null;
-};
+}
+
+renderer.domElement.onpointerup=stopLook;
+renderer.domElement.onpointercancel=stopLook;
+renderer.domElement.onlostpointercapture=stopLook;
 
 function hold(id,fn){
  const b=document.getElementById(id);
+ let pointer=null;
+
  b.onpointerdown=e=>{
+ if(pointer!==null)return;
+ e.preventDefault();
+ pointer=e.pointerId;
  b.setPointerCapture(e.pointerId);
  fn(true);
  };
- b.onpointerup=b.onpointercancel=()=>fn(false);
+
+ function release(e){
+ if(e.pointerId!==pointer)return;
+ pointer=null;
+ fn(false);
+ }
+
+ b.onpointerup=release;
+ b.onpointercancel=release;
+ b.onlostpointercapture=release;
 }
-hold('fire',v=>fireHeld=v);
-hold('sprint',v=>sprint=v);
-document.getElementById('aim').onclick=()=>aim=!aim;
-document.getElementById('jump').onclick=()=>{
- if(!air){vy=4.8;air=true}
+
+hold('fire',v=>{
+ fireHeld=v;
+ if(v&&playing)shoot();
+});
+
+document.getElementById('sprint').onpointerdown=e=>{
+ e.preventDefault();
+ sprint=!sprint;
+ document.getElementById('sprint').style.background=
+ sprint?'#557744':'#202620bb';
 };
+
+document.getElementById('aim').onpointerdown=e=>{
+ e.preventDefault();
+ aim=!aim;
+};
+
+document.getElementById('jump').onpointerdown=e=>{
+ e.preventDefault();
+ if(playing&&!air){
+ vy=5.5;
+ air=true;
+ }
+};
+
 function reload(){
- if(!reloading&&ammo<30&&reserve>0)reloading=1.4;
+ if(!reloading&&ammo<30&&reserve>0){
+ reloading=1.4;
+ }
 }
-document.getElementById('reload').onclick=reload;
+
+document.getElementById('reload').onpointerdown=e=>{
+ e.preventDefault();
+ reload();
+};
 
 const ray=new THREE.Raycaster();
+
 function shoot(){
  if(cooldown>0||reloading)return;
- if(ammo<=0){reload();return}
+
+ if(ammo<=0){
+ reload();
+ return;
+ }
+
  ammo--;
  cooldown=.13;
  flash.intensity=5;
  gun.position.z+=.07;
+
  camera.updateMatrixWorld();
  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+
  const hits=ray.intersectObjects(scene.children,true);
+
  for(const hit of hits){
-  let obj=hit.object;
-  if(obj===gun||obj.parent===gun)continue;
-  const t=targets.find(t=>t.plate===obj);
-  if(t){
-   score++;
-   t.plate.material.color.set(0x46734b);
-   break;
-  }
-  break;
+ let obj=hit.object;
+
+ if(obj===gun||obj.parent===gun)continue;
+
+ const t=targets.find(t=>t.plate===obj);
+
+ if(t){
+ score++;
+ t.plate.material.color.set(0x46734b);
+ break;
+ }
+ break;
  }
 }
 
 function blocked(x,z){
  if(Math.abs(x)>65||Math.abs(z)>65)return true;
- return colliders.some(b=>x>b.min.x-.3&&x<b.max.x+.3&&z>b.min.z-.3&&z<b.max.z+.3);
+
+ return colliders.some(b=>
+ x>b.min.x-.3&&
+ x<b.max.x+.3&&
+ z>b.min.z-.3&&
+ z<b.max.z+.3
+ );
 }
 
 const clock=new THREE.Clock();
+
 function animate(){
  requestAnimationFrame(animate);
+
  const dt=Math.min(clock.getDelta(),.05);
+
  if(playing){
-  const speed=sprint?7:3.8;
-  const dx=(Math.cos(yaw)*mx-Math.sin(yaw)*my)*speed*dt;
-  const dz=(-Math.sin(yaw)*mx-Math.cos(yaw)*my)*speed*dt;
-  if(!blocked(camera.position.x+dx,camera.position.z))camera.position.x+=dx;
-  if(!blocked(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
-  if(air){
-   vy-=12*dt;
-   camera.position.y+=vy*dt;
-   if(camera.position.y<=1.75){
-    camera.position.y=1.75;
-    air=false;vy=0;
-   }
-  }
-  camera.rotation.set(pitch,yaw,0);
-  camera.fov=THREE.MathUtils.lerp(camera.fov,aim?48:75,.15);
-  camera.updateProjectionMatrix();
-  gun.position.x=THREE.MathUtils.lerp(gun.position.x,aim?0:.28,.15);
-  gun.position.z=THREE.MathUtils.lerp(gun.position.z,-.65,.2);
-  cooldown=Math.max(0,cooldown-dt);
-  flash.intensity*=.6;
-  if(reloading>0){
-   reloading-=dt;
-   if(reloading<=0){
-    const n=Math.min(30-ammo,reserve);
-    ammo+=n;reserve-=n;reloading=0;
-   }
-  }
-  if(fireHeld)shoot();
+
+ const running=sprint||my>0.85;
+ const speed=running?7:3.8;
+
+ const dx=(
+ Math.cos(yaw)*mx-
+ Math.sin(yaw)*my
+ )*speed*dt;
+
+ const dz=(
+ -Math.sin(yaw)*mx-
+ Math.cos(yaw)*my
+ )*speed*dt;
+
+ if(!blocked(camera.position.x+dx,camera.position.z)){
+ camera.position.x+=dx;
  }
- document.getElementById('hud').textContent='HP 100 | '+(reloading?'RELOADING':ammo+' / '+reserve)+' | HITS '+score;
+
+ if(!blocked(camera.position.x,camera.position.z+dz)){
+ camera.position.z+=dz;
+ }
+
+ if(air){
+ vy-=12*dt;
+ camera.position.y+=vy*dt;
+
+ if(camera.position.y<=1.75){
+ camera.position.y=1.75;
+ air=false;
+ vy=0;
+ }
+ }
+
+ camera.rotation.set(pitch,yaw,0);
+
+ const moving=Math.hypot(mx,my)>.1;
+
+ camera.fov=THREE.MathUtils.lerp(
+ camera.fov,
+ aim?48:running&&moving?82:75,
+ .15
+ );
+
+ camera.updateProjectionMatrix();
+
+ gun.position.x=THREE.MathUtils.lerp(
+ gun.position.x,
+ aim?0:.28,
+ .15
+ );
+
+ gun.position.z=THREE.MathUtils.lerp(
+ gun.position.z,-.65,.2
+ );
+
+ const bob=moving&&!air?
+ Math.sin(performance.now()*(running?.015:.009))*.012:0;
+
+ gun.position.y=THREE.MathUtils.lerp(
+ gun.position.y,
+ -.27+bob,
+ .2
+ );
+
+ cooldown=Math.max(0,cooldown-dt);
+ flash.intensity*=.6;
+
+ if(reloading>0){
+ reloading-=dt;
+
+ if(reloading<=0){
+ const n=Math.min(30-ammo,reserve);
+ ammo+=n;
+ reserve-=n;
+ reloading=0;
+ }
+ }
+
+ if(fireHeld)shoot();
+
+ document.getElementById('status').textContent=
+ air?'AIRBORNE':
+ running&&moving?'SPRINTING':
+ moving?'WALKING':'TRAINING GROUNDS';
+
+ }
+
+ document.getElementById('hud').textContent=
+ 'HP 100 | '+
+ (reloading?'RELOADING':ammo+' / '+reserve)+
+ ' | HITS '+score;
+
  renderer.render(scene,camera);
 }
+
 animate();
 
 window.addEventListener('resize',()=>{
@@ -332,6 +532,20 @@ window.addEventListener('resize',()=>{
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+
+window.addEventListener('blur',()=>{
+ mx=0;
+ my=0;
+ fireHeld=false;
+ joyID=null;
+ lookID=null;
+ stick.style.transform='none';
+});
+
+document.addEventListener('contextmenu',e=>{
+ e.preventDefault();
+});
+
 </script>
 </body>
 </html>
