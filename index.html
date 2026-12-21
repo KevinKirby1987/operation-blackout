@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Operation Blackout</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #101510;
+  font-family: Arial, sans-serif;
+  color: white;
+  touch-action: none;
+}
+#menu {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(120deg,#080d10,#383d30);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+h1 {
+  font-size: clamp(28px,7vw,65px);
+  letter-spacing: 5px;
+  text-align: center;
+}
+button {
+  padding: 16px 45px;
+  background: #a69a71;
+  color: black;
+  border: 0;
+  font-weight: bold;
+  font-size: 18px;
+}
+#hud {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  font-weight: bold;
+}
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 25px;
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>OPERATION<br>BLACKOUT</h1>
+  <p>DESERT SIEGE</p>
+  <button id="deploy" disabled>LOADING</button>
+  <p>ALPHA BUILD 0.2</p>
+</div>
+
+<div id="hud">HEALTH: 100 | AMMO: 30</div>
+<div id="crosshair">+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xb8c5ce);
+scene.fog = new THREE.FogExp2(0xb8c5ce, 0.008);
+
+const camera = new THREE.PerspectiveCamera(
+  75, innerWidth / innerHeight, 0.1, 500
+);
+camera.position.set(0,1.75,12);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const ambient = new THREE.HemisphereLight(
+  0xddeeff,0x89734c,2
+);
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(0xffe0ae,3);
+sun.position.set(30,50,20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(300,300),
+  new THREE.MeshStandardMaterial({
+    color: 0xb29a72,
+    roughness: 1
+  })
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+let playing = false;
+let yaw = 0;
+let pitch = 0;
+let previousX = 0;
+let previousY = 0;
+let dragging = false;
+
+const deploy = document.getElementById('deploy');
+deploy.disabled = false;
+deploy.textContent = 'DEPLOY';
+
+deploy.onclick = () => {
+  document.getElementById('menu').style.display = 'none';
+  playing = true;
+};
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+  dragging = true;
+  previousX = e.clientX;
+  previousY = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!playing || !dragging) return;
+  yaw -= (e.clientX-previousX)*0.004;
+  pitch -= (e.clientY-previousY)*0.004;
+  pitch = Math.max(-1.4,Math.min(1.4,pitch));
+  previousX = e.clientX;
+  previousY = e.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup',()=>{
+  dragging = false;
+});
+
+renderer.domElement.addEventListener('pointercancel',()=>{
+  dragging = false;
+});
+
+camera.rotation.order = 'YXZ';
+
+function animate(){
+  requestAnimationFrame(animate);
+  camera.rotation.set(pitch,yaw,0);
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
